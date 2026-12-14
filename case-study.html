@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Breaking Regional Silos with Cross-Border Travel Attribution</title>
+  <!-- Google Fonts: Plus Jakarta Sans (Display/Headings), DM Sans (Warm Body), and JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Early image fallback handlers so inline onload/onerror never fire before script evaluation -->
+  <script>
+    function handleParisBeforeImageError() {
+      window.__parisBeforeFailed = true;
+      const img = document.getElementById('parisBeforeImg');
+      const canvas = document.getElementById('parisFallbackCanvas');
+      if (img) img.classList.add('hidden');
+      if (canvas) {
+        canvas.classList.remove('hidden');
+        if (typeof window.renderParisHeatmapToCanvas === 'function') {
+          window.renderParisHeatmapToCanvas(canvas);
+        }
+      }
+    }
+
+    window.__euBaseLoaded = false;
+    window.__euBaseFailed = false;
+
+    function handleEuBaseImageLoaded() {
+      window.__euBaseLoaded = true;
+      window.__euBaseFailed = false;
+      const img = document.getElementById('euBaseMapImg');
+      const canvas = document.getElementById('euFallbackCanvas');
+      if (img) img.classList.remove('hidden');
+      if (canvas) canvas.classList.add('hidden');
+    }
+
+    function handleEuBaseImageError() {
+      window.__euBaseFailed = true;
+      window.__euBaseLoaded = false;
+      const img = document.getElementById('euBaseMapImg');
+      const canvas = document.getElementById('euFallbackCanvas');
+      if (img) img.classList.add('hidden');
+      if (canvas) {
+        canvas.classList.remove('hidden');
+        if (typeof window.renderCartographicBaseToCanvas === 'function') {
+          window.renderCartographicBaseToCanvas(canvas);
+        }
+      }
+    }
+
+    window.handleEuBaseImageLoaded = handleEuBaseImageLoaded;
+    window.handleEuBaseImageError = handleEuBaseImageError;
+
+    function handleGalleryHeatmapLoaded(key) {
+      const img = document.getElementById('galleryImg-' + key);
+      const canvas = document.getElementById('galleryCanvas-' + key);
+      if (img) img.classList.remove('hidden');
+      if (canvas) canvas.classList.add('hidden');
+    }
+
+    function handleGalleryHeatmapError(key) {
+      const img = document.getElementById('galleryImg-' + key);
+      const canvas = document.getElementById('galleryCanvas-' + key);
+      if (img) img.classList.add('hidden');
+      if (canvas) {
+        canvas.classList.remove('hidden');
+        if (typeof window.renderGalleryHeatmapCanvas === 'function') {
+          window.renderGalleryHeatmapCanvas(key, canvas);
+        }
+      }
+    }
+  </script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
+            serif: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            stone: {
+              50: '#fafaf9',
+              100: '#f5f5f4',
+              200: '#e7e5e4',
+              300: '#d6d3d1',
+              400: '#a8a29e',
+              500: '#78716c',
+              600: '#57534e',
+              700: '#44403c',
+              800: '#292524',
+              900: '#202124',
+            },
+            accent: {
+              50: '#fff7ed',
+              100: '#ffedd5',
+              400: '#fb923c',
+              500: '#f97316',
+              600: '#ea580c',
+              700: '#c2410c',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    @keyframes dashFlow {
+      to {
+        stroke-dashoffset: -36;
+      }
+    }
+
+    .animate-route-flow {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 1.4s linear infinite;
+    }
+
+    @keyframes pulseRing {
+      0% {
+        transform: scale(0.95);
+        opacity: 0.75;
+      }
+      70% {
+        transform: scale(1.45);
+        opacity: 0;
+      }
+      100% {
+        transform: scale(1.45);
+        opacity: 0;
+      }
+    }
+
+    .pulse-hotspot {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseRing 2.6s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+
+    @keyframes pointerNudge {
+      0%, 100% {
+        transform: translate(0, 0) scale(1);
+        opacity: 0.9;
+      }
+      50% {
+        transform: translate(-2px, -2px) scale(0.92);
+        opacity: 0.45;
+      }
+    }
+
+    .animate-pointer-nudge {
+      animation: pointerNudge 1.6s ease-in-out infinite;
+    }
+
+    @keyframes hoverFlash {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(234, 88, 12, 0.28);
+      }
+      50% {
+        box-shadow: 0 0 0 6px rgba(249, 115, 22, 0.14);
+      }
+    }
+
+    .hover-flash-pulse:hover {
+      animation: hoverFlash 1.15s ease-in-out infinite;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-stone-50 text-stone-900 font-sans antialiased selection:bg-accent-100 selection:text-accent-700">
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-stone-200/90">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
+      <a href="./index.html" class="flex items-center gap-2.5 group">
+        <span class="w-2.5 h-2.5 rounded-full bg-accent-400 group-hover:bg-accent-600 transition-colors"></span>
+        <span class="font-sans text-sm font-semibold tracking-tight text-stone-900">
+          Rebecca Chow
+        </span>
+      </a>
+      <nav class="flex items-center gap-2 sm:gap-3 text-sm font-medium">
+        <a
+          href="./index.html"
+          class="px-3.5 py-1 rounded-full text-stone-600 hover:bg-stone-100 hover:text-stone-900 transition-colors"
+        >
+          About me
+        </a>
+        <a
+          href="./case-study.html"
+          class="px-3.5 py-1 rounded-full bg-accent-50 text-accent-700 font-semibold transition-colors"
+        >
+          Case study
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="py-7 sm:py-9 border-b border-stone-200/90 bg-gradient-to-b from-white via-white to-accent-50/40">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div>
+          <h1 class="font-serif text-2xl sm:text-3xl lg:text-[2.1rem] font-bold tracking-tight text-stone-900 leading-[1.2] w-full">
+            I turn siloed global campaigns into connected strategies that optimize budgets around travelers' journey.
+          </h1>
+
+          <p class="mt-2.5 text-sm sm:text-base text-stone-600 leading-relaxed w-full">
+            Most global brands run regional marketing in isolation, missing the bigger picture of how customers move between markets. By mapping how travelers actually move through entry points, stopovers, and departures, I use data to guide media budgets to reach audiences wherever they are in their journey.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- My Work & Approach -->
+    <section id="approach" class="py-8 sm:py-10 border-b border-stone-200/90 bg-white">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full bg-accent-50 text-accent-700 text-xs font-mono font-semibold uppercase tracking-wider">
+            01 / My Approach
+          </span>
+          <h2 class="mt-1.5 font-serif text-2xl sm:text-3xl font-semibold text-stone-900">
+            Connecting Silos into Cross-Border Continuity
+          </h2>
+          <p class="mt-1.5 text-sm text-stone-600 leading-relaxed w-full">
+            Launching global media campaigns costs millions. Here is my three-step strategy for multi-market campaigns:
+          </p>
+        </div>
+
+        <div class="mt-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="p-4 sm:p-5 rounded-2xl bg-stone-50/80 border border-stone-200/90 hover:bg-white hover:border-accent-400/70 hover:shadow-sm transition-all flex flex-col justify-between">
+            <div>
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-accent-600 text-white flex items-center justify-center shadow-xs shrink-0" aria-label="Diagnose the Global Silo">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                  </svg>
+                </div>
+                <h3 class="font-serif text-lg font-semibold text-stone-900">
+                  Diagnose the Global Silo
+                </h3>
+              </div>
+              <p class="mt-2 text-xs sm:text-sm text-stone-600 leading-relaxed">
+                Most global briefs are sliced into country budgets that launch and measure media independently. I audit cross-market reporting to find where audience overlap, cross-border traffic, and duplicate frequency are currently ignored.
+              </p>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-stone-200/80">
+              <p class="text-xs font-mono font-semibold text-accent-700">
+                Shift: Static country tables &rarr; Sequence-based tracking
+              </p>
+            </div>
+          </div>
+
+          <div class="p-4 sm:p-5 rounded-2xl bg-stone-50/80 border border-stone-200/90 hover:bg-white hover:border-accent-400/70 hover:shadow-sm transition-all flex flex-col justify-between">
+            <div>
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-accent-600 text-white flex items-center justify-center shadow-xs shrink-0" aria-label="Map the Full Journey Story">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                  </svg>
+                </div>
+                <h3 class="font-serif text-lg font-semibold text-stone-900">
+                  Map the Full Journey Story
+                </h3>
+              </div>
+              <p class="mt-2 text-xs sm:text-sm text-stone-600 leading-relaxed">
+                People don't live inside single-country media cells. I connect the data dots to trace where global consumers enter the region, where they linger, which multi-city corridor they follow, and where they depart.
+              </p>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-stone-200/80">
+              <p class="text-xs font-mono font-semibold text-accent-700">
+                Insight: 64% first-stop entry gateway discovered in Paris
+              </p>
+            </div>
+          </div>
+
+          <div class="p-4 sm:p-5 rounded-2xl bg-stone-50/80 border border-stone-200/90 hover:bg-white hover:border-accent-400/70 hover:shadow-sm transition-all flex flex-col justify-between">
+            <div>
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-accent-600 text-white flex items-center justify-center shadow-xs shrink-0" aria-label="Optimize with Budget Bursts">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+                  </svg>
+                </div>
+                <h3 class="font-serif text-lg font-semibold text-stone-900">
+                  Optimize with Budget Bursts
+                </h3>
+              </div>
+              <p class="mt-2 text-xs sm:text-sm text-stone-600 leading-relaxed">
+                I adjust budget weight to follow where travelers actually are. Spend leans heavier into entry countries at the start, shifts toward transit markets like Italy in the middle, and increases in departure destinations at the end. Retargeting across travel routes connects each phase to boost overall results.
+              </p>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-stone-200/80">
+              <p class="text-xs font-mono font-semibold text-accent-700">
+                Result: +20% conversion uplift via responsive allocation
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Before vs. After Analytical Showcase -->
+    <section id="data-explorer" class="py-8 sm:py-10 border-b border-stone-200/90 bg-stone-50">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Section Header -->
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-4">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-accent-50 text-accent-700 text-xs font-mono font-semibold uppercase tracking-wider">
+              02 / Interactive Analytical Showcase
+            </span>
+            <h2 class="mt-1.5 font-serif text-2xl sm:text-3xl font-semibold text-stone-900">
+              Before vs. After: From Siloed Views to Cross-Border Tracking
+            </h2>
+          </div>
+
+          <!-- View Mode Toggle Pills -->
+          <div class="inline-flex flex-wrap gap-1.5 self-start md:self-auto">
+            <button
+              id="btnCompareBoth"
+              type="button"
+              onclick="setExplorerView('both')"
+              class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-accent-600 text-white border border-accent-600 shadow-xs transition-all"
+            >
+              Split Comparison
+            </button>
+            <button
+              id="btnFocusBefore"
+              type="button"
+              onclick="setExplorerView('before')"
+              class="px-3.5 py-1.5 rounded-full text-xs font-medium bg-white text-stone-700 border border-stone-300 hover:border-accent-400 hover:bg-accent-50/50 transition-all"
+            >
+              Before (Silo)
+            </button>
+            <button
+              id="btnFocusAfter"
+              type="button"
+              onclick="setExplorerView('after')"
+              class="px-3.5 py-1.5 rounded-full text-xs font-medium bg-white text-stone-700 border border-stone-300 hover:border-accent-400 hover:bg-accent-50/50 transition-all"
+            >
+              After (Cross-Border)
+            </button>
+          </div>
+        </div>
+
+        <!-- Main Showcase Grid -->
+        <div id="explorerGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <!-- LEFT: BEFORE VIEW (Isolated Single-City Footfall Heatmap) -->
+          <div id="beforePanel" class="lg:col-span-4 bg-white rounded-2xl border border-stone-200/90 shadow-sm overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-stone-200/80">
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-stone-100 text-stone-700 uppercase">
+                Before
+              </span>
+              <h3 class="mt-1.5 font-serif text-lg font-semibold text-stone-900">
+                Isolated Analysis by Market
+              </h3>
+            </div>
+
+            <div class="p-4 sm:p-5">
+              <div class="relative rounded-xl overflow-hidden border border-stone-200 bg-[#ebe8e1] aspect-[4/3] select-none">
+                <img
+                  id="parisBeforeImg"
+                  src="./paris-heatmap.jpg"
+                  alt="Paris Metropolitan Isolated Footfall Density Heatmap"
+                  class="w-full h-full object-cover block"
+                  onerror="handleParisBeforeImageError()"
+                />
+                <canvas
+                  id="parisFallbackCanvas"
+                  width="800"
+                  height="600"
+                  class="hidden w-full h-full object-cover block"
+                ></canvas>
+              </div>
+
+              <div class="mt-3.5">
+                <p class="text-xs text-stone-500 leading-relaxed">
+                  Shows where users in France appear, but cannot tell where they continue onward to.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT: AFTER VIEW (Multi-City Metrics Table ABOVE EU Map & Top Paths) -->
+          <div id="afterPanel" class="lg:col-span-8 space-y-5">
+            <!-- 1. Multi-City Attribution Metrics Table -->
+            <div class="bg-white rounded-2xl border border-stone-200/90 shadow-sm overflow-hidden">
+              <div class="p-4 sm:p-5 border-b border-stone-200/80">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-accent-600 text-white uppercase">
+                        After &bull; Deep-Dive Table
+                      </span>
+                      <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-accent-50 border border-accent-200 text-accent-700 text-xs font-mono font-medium">
+                        <svg class="w-3.5 h-3.5 text-accent-600 animate-pointer-nudge shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" />
+                        </svg>
+                        <span>Click any city row to trace on map</span>
+                      </span>
+                    </div>
+                    <h3 class="mt-1.5 font-serif text-lg font-semibold text-stone-900">
+                      Multi-City Entry &amp; Single-Stop Attribution Metrics
+                    </h3>
+                    <p class="mt-1 sm:hidden text-[11px] font-mono text-stone-400">
+                      Swipe table horizontally to view all metrics &rarr;
+                    </p>
+                  </div>
+
+                  <button
+                    id="resetCityFilterBtn"
+                    type="button"
+                    onclick="selectCityFilter(null)"
+                    class="hidden self-start sm:self-auto px-3 py-1.5 rounded-full text-xs font-mono bg-stone-100 hover:bg-stone-200 text-stone-700 transition-colors"
+                  >
+                    Clear City Highlight &times;
+                  </button>
+                </div>
+
+                <!-- Key Snapshot Strip -->
+                <div class="mt-3.5 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div class="p-3 rounded-xl bg-stone-50/80 border border-stone-200/90 hover:border-accent-400/70 hover:bg-white transition-all">
+                    <p class="text-[11px] font-mono uppercase tracking-wider text-stone-500">Top Gateway</p>
+                    <p class="mt-0.5 font-serif text-lg sm:text-xl font-bold text-stone-900 tabular-nums">Paris</p>
+                    <p class="text-xs text-stone-500 font-mono">64.27% first stops</p>
+                  </div>
+                  <div class="p-3 rounded-xl bg-stone-50/80 border border-stone-200/90 hover:border-accent-400/70 hover:bg-white transition-all">
+                    <p class="text-[11px] font-mono uppercase tracking-wider text-stone-500">Secondary Gateway</p>
+                    <p class="mt-0.5 font-serif text-lg sm:text-xl font-bold text-stone-900 tabular-nums">Barcelona</p>
+                    <p class="text-xs text-stone-500 font-mono">31.52% first stops</p>
+                  </div>
+                  <div class="p-3 rounded-xl bg-stone-50/80 border border-stone-200/90 hover:border-accent-400/70 hover:bg-white transition-all">
+                    <p class="text-[11px] font-mono uppercase tracking-wider text-stone-500">Top Multi-City Stop</p>
+                    <p class="mt-0.5 font-serif text-lg sm:text-xl font-bold text-stone-900 tabular-nums">Rome</p>
+                    <p class="text-xs text-stone-500 font-mono">46.53% of multi-city trips</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full min-w-[680px] lg:min-w-0 text-left border-collapse lg:table-fixed">
+                  <thead>
+                    <tr class="border-b border-stone-200 bg-stone-50 text-[10px] font-mono uppercase tracking-tight text-stone-500">
+                      <th class="sticky left-0 z-10 bg-stone-50 py-2 px-3 cursor-pointer hover:text-stone-900 lg:w-[19%] shadow-[2px_0_5px_-2px_rgba(32,33,36,0.06)] lg:shadow-none" onclick="sortMetricsTable('city')">
+                        <div class="flex items-center gap-1">
+                          <span>city</span>
+                          <span id="sort-city" class="text-stone-400">&updownarrow;</span>
+                        </div>
+                      </th>
+                      <th class="py-2 px-2.5 text-right cursor-pointer hover:text-stone-900 lg:w-[13%] whitespace-nowrap" onclick="sortMetricsTable('visitors')">
+                        <div class="flex items-center justify-end gap-1">
+                          <span>visitors</span>
+                          <span id="sort-visitors" class="text-accent-600">&darr;</span>
+                        </div>
+                      </th>
+                      <th class="py-2 px-2.5 text-right cursor-pointer hover:text-stone-900 lg:w-[18%] whitespace-nowrap" onclick="sortMetricsTable('onlyVisit')">
+                        <div class="flex items-center justify-end gap-1">
+                          <span>visitors(only_visit)</span>
+                          <span id="sort-onlyVisit" class="text-stone-400">&updownarrow;</span>
+                        </div>
+                      </th>
+                      <th class="py-2 px-2.5 text-right cursor-pointer hover:text-stone-900 lg:w-[15%] whitespace-nowrap" onclick="sortMetricsTable('percOnlyVisit')">
+                        <div class="flex items-center justify-end gap-1">
+                          <span>% (only_visit)</span>
+                          <span id="sort-percOnlyVisit" class="text-stone-400">&updownarrow;</span>
+                        </div>
+                      </th>
+                      <th class="py-2 px-2.5 text-right cursor-pointer hover:text-stone-900 lg:w-[19%] whitespace-nowrap" onclick="sortMetricsTable('firstStop')">
+                        <div class="flex items-center justify-end gap-1">
+                          <span>visitors(first_stop)</span>
+                          <span id="sort-firstStop" class="text-stone-400">&updownarrow;</span>
+                        </div>
+                      </th>
+                      <th class="py-2 px-3 text-right cursor-pointer hover:text-stone-900 lg:w-[16%] whitespace-nowrap" onclick="sortMetricsTable('percFirstStop')">
+                        <div class="flex items-center justify-end gap-1">
+                          <span>% (first_stop)</span>
+                          <span id="sort-percFirstStop" class="text-stone-400">&updownarrow;</span>
+                        </div>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody id="metricsTableBody" class="divide-y divide-stone-100 text-xs tabular-nums font-mono"></tbody>
+                </table>
+              </div>
+
+              <div class="px-4 sm:px-5 py-2.5 bg-stone-50 border-t border-stone-200/80 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-600">
+                <span>
+                  <strong class="text-stone-900">Insight:</strong> Paris captures <span class="font-mono font-semibold text-accent-700">64.27%</span> of multi-city travellers as their EU <code class="text-[11px] bg-stone-200/70 px-1.5 py-0.5 rounded">first_stop</code>, whereas Rome (<span class="font-mono font-semibold text-stone-900">53.47%</span> only-visit) sees the highest cross-border multi-city continuation rate (<span class="font-mono font-semibold text-accent-700">46.53%</span>).
+                </span>
+              </div>
+            </div>
+
+            <!-- 2. Interactive Cross-Border EU Map & Top Traveller Path Flows -->
+            <div id="euMapCard" class="bg-white rounded-2xl border border-stone-200/90 shadow-sm overflow-hidden scroll-mt-20">
+              <div class="p-4 sm:p-5 border-b border-stone-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-accent-50 text-accent-700 uppercase">
+                    After &bull; Sequence Corridors
+                  </span>
+                  <h3 class="mt-1.5 font-serif text-lg font-semibold text-stone-900">
+                    Cross-Border Movement Map &amp; Top Multi-City Paths
+                  </h3>
+                </div>
+                <div id="activePathBadge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent-50 border border-accent-200 text-accent-700 text-xs font-mono font-medium">
+                  <span class="w-2 h-2 rounded-full bg-accent-600 animate-ping"></span>
+                  <span id="activePathLabel">Paris &rarr; Barcelona &rarr; Paris</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-12">
+                <!-- 4:3 Cartographic Base Image + Synchronized 1024x768 SVG Overlay -->
+                <div class="md:col-span-7 p-4 border-b md:border-b-0 md:border-r border-stone-200/80 flex flex-col justify-between bg-stone-50/60">
+                  <div class="relative rounded-xl overflow-hidden border border-stone-200/90 bg-[#b8d4e8] aspect-[4/3] shadow-inner select-none">
+                    <img
+                      id="euBaseMapImg"
+                      src="./eu-heatmap.jpg"
+                      alt="Cross-Border EU Travel Attribution 4:3 Cartographic Heatmap"
+                      class="w-full h-full object-cover block"
+                      onload="handleEuBaseImageLoaded()"
+                      onerror="handleEuBaseImageError()"
+                    />
+
+                    <canvas
+                      id="euFallbackCanvas"
+                      width="1024"
+                      height="768"
+                      class="hidden w-full h-full object-cover block"
+                    ></canvas>
+
+                    <svg id="euCorridorMap" viewBox="0 0 1024 768" class="absolute inset-0 w-full h-full pointer-events-none">
+                      <defs>
+                        <marker id="routeArrow" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                          <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#ea580c" />
+                        </marker>
+                      </defs>
+
+                      <g stroke="#44403c" stroke-width="2" stroke-opacity="0.22" fill="none">
+                        <path d="M 343,323 Q 275,495 334,672" />
+                        <path d="M 343,323 Q 545,485 706,650" />
+                        <path d="M 343,323 Q 515,405 695,483" />
+                        <path d="M 343,323 Q 535,215 734,134" />
+                        <path d="M 343,323 L 412,223" />
+                        <path d="M 343,323 L 427,155" />
+                        <path d="M 334,672 Q 520,715 706,650" />
+                      </g>
+
+                      <g id="activeRouteLayer" class="pointer-events-none"></g>
+                      <g id="cityNodesLayer" class="pointer-events-auto"></g>
+                    </svg>
+                  </div>
+
+                  <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-600">
+                    <div class="flex items-center gap-3">
+                      <span class="inline-flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-accent-600"></span>
+                        <span>Primary Gateway</span>
+                      </span>
+                      <span class="inline-flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                        <span>Secondary Hub</span>
+                      </span>
+                    </div>
+                    <span id="corridorTypeNote" class="font-mono text-stone-500">
+                      Round-Trip Hub Corridor
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Interactive Top Traveller Paths List -->
+                <div class="md:col-span-5 flex flex-col">
+                  <div class="px-4 py-2.5 bg-stone-50 border-b border-stone-200/80 flex items-center justify-between">
+                    <span class="text-xs font-mono font-semibold uppercase tracking-wider text-stone-600">
+                      path (Top 10 Sequences)
+                    </span>
+                    <span class="text-[11px] text-stone-400">Select to trace</span>
+                  </div>
+
+                  <div id="pathsListContainer" class="divide-y divide-stone-100 flex-1 overflow-y-auto max-h-[290px]"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. Scrollable Country Heatmap Comparison Table (Milan, Paris, Germany) -->
+            <div class="bg-white rounded-2xl border border-stone-200/90 shadow-sm overflow-hidden">
+              <div class="p-4 sm:p-5 border-b border-stone-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-accent-50 text-accent-700 uppercase">
+                      After &bull; Market Heatmaps
+                    </span>
+                    <span class="text-xs font-mono text-stone-400">Scroll horizontally to compare</span>
+                  </div>
+                  <h3 class="mt-1.5 font-serif text-lg font-semibold text-stone-900">
+                    Regional Footfall Heatmaps by Market
+                  </h3>
+                </div>
+
+                <div class="flex items-center gap-2 self-start sm:self-auto">
+                  <button
+                    type="button"
+                    onclick="scrollHeatmapGallery(-1)"
+                    aria-label="Scroll heatmaps left"
+                    class="p-1.5 rounded-full border border-stone-200 bg-stone-50 hover:bg-accent-50 hover:border-accent-300 text-stone-700 transition-colors"
+                  >
+                    &larr;
+                  </button>
+                  <button
+                    type="button"
+                    onclick="scrollHeatmapGallery(1)"
+                    aria-label="Scroll heatmaps right"
+                    class="p-1.5 rounded-full border border-stone-200 bg-stone-50 hover:bg-accent-50 hover:border-accent-300 text-stone-700 transition-colors"
+                  >
+                    &rarr;
+                  </button>
+                </div>
+              </div>
+
+              <div id="heatmapGalleryScroller" class="overflow-x-auto scroll-smooth">
+                <table class="w-full min-w-[780px] text-left border-collapse table-fixed">
+                  <thead>
+                    <tr class="border-b border-stone-200 bg-stone-50/80 text-[10px] font-mono uppercase tracking-wider text-stone-500">
+                      <th class="py-2.5 px-3.5 w-1/3 border-r border-stone-200/70">
+                        <span class="font-semibold text-stone-800">01 &bull; Italy</span>
+                      </th>
+                      <th class="py-2.5 px-3.5 w-1/3 border-r border-stone-200/70">
+                        <span class="font-semibold text-stone-800">02 &bull; France</span>
+                      </th>
+                      <th class="py-2.5 px-3.5 w-1/3">
+                        <span class="font-semibold text-stone-800">03 &bull; Germany</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="divide-x divide-stone-200/70 align-top">
+                      <!-- Milan Cell -->
+                      <td class="p-3.5">
+                        <div class="relative rounded-xl overflow-hidden border border-stone-200 bg-[#ece9e1] aspect-[4/3] select-none">
+                          <img
+                            id="galleryImg-milan"
+                            src="./milan-heatmap.jpg"
+                            alt="Milan Footfall Density Heatmap"
+                            class="w-full h-full object-cover block"
+                            onload="handleGalleryHeatmapLoaded('milan')"
+                            onerror="handleGalleryHeatmapError('milan')"
+                          />
+                          <canvas
+                            id="galleryCanvas-milan"
+                            width="640"
+                            height="480"
+                            class="hidden w-full h-full object-cover block"
+                          ></canvas>
+                        </div>
+                        <p class="mt-2 text-xs text-stone-600 leading-snug">
+                          Visitors heavily prioritize historic and religious landmarks alongside flagship luxury shopping.
+                        </p>
+                      </td>
+
+                      <!-- Paris Cell -->
+                      <td class="p-3.5">
+                        <div class="relative rounded-xl overflow-hidden border border-stone-200 bg-[#ece9e1] aspect-[4/3] select-none">
+                          <img
+                            id="galleryImg-paris"
+                            src="./paris-heatmap.jpg"
+                            alt="Paris Footfall Density Heatmap"
+                            class="w-full h-full object-cover block"
+                            onload="handleGalleryHeatmapLoaded('paris')"
+                            onerror="handleGalleryHeatmapError('paris')"
+                          />
+                          <canvas
+                            id="galleryCanvas-paris"
+                            width="640"
+                            height="480"
+                            class="hidden w-full h-full object-cover block"
+                          ></canvas>
+                        </div>
+                        <p class="mt-2 text-xs text-stone-600 leading-snug">
+                          The audience skews notably upscale, pairing Paris's biggest monuments with luxury retail and hospitality.
+                        </p>
+                      </td>
+
+                      <!-- Germany Cell -->
+                      <td class="p-3.5">
+                        <div class="relative rounded-xl overflow-hidden border border-stone-200 bg-[#ece9e1] aspect-[4/3] select-none">
+                          <img
+                            id="galleryImg-germany"
+                            src="./germany-heatmap.jpg"
+                            alt="Germany Multi-City Footfall Density Heatmap"
+                            class="w-full h-full object-cover block"
+                            onload="handleGalleryHeatmapLoaded('germany')"
+                            onerror="handleGalleryHeatmapError('germany')"
+                          />
+                          <canvas
+                            id="galleryCanvas-germany"
+                            width="640"
+                            height="480"
+                            class="hidden w-full h-full object-cover block"
+                          ></canvas>
+                        </div>
+                        <p class="mt-2 text-xs text-stone-600 leading-snug">
+                          Visits are concentrated around classic architectural sightseeing and major retail boulevards across Munich, Berlin, and Hamburg.
+                        </p>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How This Changed Campaign Execution -->
+    <section id="impact" class="py-8 sm:py-10 border-b border-stone-200/90 bg-white">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full bg-accent-50 text-accent-700 text-xs font-mono font-semibold uppercase tracking-wider">
+            03 / Strategic Outcomes
+          </span>
+          <h2 class="mt-1.5 font-serif text-2xl sm:text-3xl font-semibold text-stone-900 leading-tight">
+            How This Changed Campaign Execution
+          </h2>
+          <p class="mt-1.5 text-sm text-stone-600 w-full">
+            Transitioning from single-country footfall views to cross-border attribution unlocked three strategic shifts:
+          </p>
+        </div>
+
+        <div class="mt-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <article class="p-4 sm:p-5 rounded-2xl bg-stone-50/80 border border-stone-200/90 hover:bg-white hover:border-accent-400/70 hover:shadow-sm transition-all flex flex-col justify-between">
+            <div>
+              <div class="flex items-center gap-2.5 mb-2">
+                <div class="w-8 h-8 rounded-lg bg-accent-600 text-white flex items-center justify-center shadow-xs shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </div>
+                <h3 class="font-serif text-base font-semibold text-stone-900 leading-snug">
+                  Connected Cross-Border Narrative
+                </h3>
+              </div>
+              <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                Replaced isolated country reports with end-to-end journey tracking, allowing media budgets to follow travellers seamlessly throughout the trip.
+              </p>
+            </div>
+          </article>
+
+          <article class="p-4 sm:p-5 rounded-2xl bg-stone-50/80 border border-stone-200/90 hover:bg-white hover:border-accent-400/70 hover:shadow-sm transition-all flex flex-col justify-between">
+            <div>
+              <div class="flex items-center gap-2.5 mb-2">
+                <div class="w-8 h-8 rounded-lg bg-accent-600 text-white flex items-center justify-center shadow-xs shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                  </svg>
+                </div>
+                <h3 class="font-serif text-base font-semibold text-stone-900 leading-snug">
+                  Smarter Market Prioritization
+                </h3>
+              </div>
+              <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                Enabled teams to align retargeting windows, local relevance, and offline footfall attribution around actual travel routes rather than treating each country as a standalone island.
+              </p>
+            </div>
+          </article>
+
+          <article class="p-4 sm:p-5 rounded-2xl bg-stone-50/80 border border-stone-200/90 hover:bg-white hover:border-accent-400/70 hover:shadow-sm transition-all flex flex-col justify-between">
+            <div>
+              <div class="flex items-center gap-2.5 mb-2">
+                <div class="w-8 h-8 rounded-lg bg-accent-600 text-white flex items-center justify-center shadow-xs shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+                  </svg>
+                </div>
+                <h3 class="font-serif text-base font-semibold text-stone-900 leading-snug">
+                  Repeatable Regional Playbook
+                </h3>
+              </div>
+              <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                Shifted footfall analytics from static local summaries to cross-market movement reporting, giving teams a repeatable framework for future regional launches.
+              </p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="py-5 bg-stone-50">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 text-xs text-stone-500">
+      <div class="flex items-center gap-2 font-mono">
+        <span class="w-2 h-2 rounded-full bg-accent-400"></span>
+        <span class="text-stone-700 font-medium">Rebecca Chow</span>
+      </div>
+      <a
+        href="#"
+        class="px-3.5 py-1.5 rounded-full bg-white border border-stone-300 text-stone-800 font-semibold hover:border-accent-400 hover:bg-accent-50/50 transition-all"
+      >
+        Back to Top &uarr;
+      </a>
+    </div>
+  </footer>
+
+  <script>
+    const cityMetricsData = [
+      { city: 'Paris', visitors: 61385, onlyVisit: 42846, percOnlyVisit: 69.798811, firstStop: 11915, percFirstStop: 64.27 },
+      { city: 'Barcelona', visitors: 32341, onlyVisit: 22273, percOnlyVisit: 68.869237, firstStop: 3173, percFirstStop: 31.52 },
+      { city: 'Rome', visitors: 19726, onlyVisit: 10547, percOnlyVisit: 53.467505, firstStop: 3092, percFirstStop: 33.69 },
+      { city: 'Amsterdam', visitors: 13816, onlyVisit: 8900, percOnlyVisit: 64.418066, firstStop: 1737, percFirstStop: 35.33 },
+      { city: 'Berlin', visitors: 12883, onlyVisit: 8951, percOnlyVisit: 69.479159, firstStop: 1558, percFirstStop: 39.62 },
+    ];
+
+    const topTravelPaths = [
+      { stops: ['Barcelona', 'Paris', 'Barcelona'], type: 'Cross-Border Round Trip' },
+      { stops: ['Paris', 'Barcelona', 'Paris'], type: 'Round-Trip Hub Corridor' },
+      { stops: ['Paris', 'Rome', 'Paris'], type: 'Round-Trip Hub Corridor' },
+      { stops: ['Paris', 'Venice', 'Paris'], type: 'Gateway to Secondary Hub' },
+      { stops: ['Paris', 'Rome', 'Barcelona'], type: 'Multi-Country Open-Jaw' },
+      { stops: ['Barcelona', 'Rome', 'Barcelona'], type: 'Southern EU Round Trip' },
+      { stops: ['Paris', 'Berlin', 'Paris'], type: 'Gateway to Secondary Hub' },
+      { stops: ['Paris', 'Brussels', 'Paris'], type: 'Benelux Short-Haul Loop' },
+      { stops: ['Rome', 'Paris', 'Rome'], type: 'Reverse Gateway Round Trip' },
+      { stops: ['Paris', 'Amsterdam', 'Paris'], type: 'Northern EU Hub Corridor' },
+    ];
+
+    const cityCoordinates = {
+      Paris: { x: 343, y: 323, tier: 'major', labelDx: 16, labelDy: 5 },
+      Barcelona: { x: 334, y: 672, tier: 'medium', labelDx: 16, labelDy: 5 },
+      Rome: { x: 706, y: 650, tier: 'medium', labelDx: 16, labelDy: 5 },
+      Venice: { x: 695, y: 483, tier: 'minor', labelDx: 14, labelDy: 4 },
+      Berlin: { x: 734, y: 134, tier: 'minor', labelDx: 14, labelDy: 4 },
+      Brussels: { x: 412, y: 223, tier: 'minor', labelDx: -84, labelDy: 4 },
+      Amsterdam: { x: 427, y: 155, tier: 'minor', labelDx: -102, labelDy: -4 },
+      Milan: { x: 586, y: 483, tier: 'minor', labelDx: 12, labelDy: 4 },
+      Florence: { x: 656, y: 560, tier: 'minor', labelDx: 12, labelDy: 4 },
+      Vienna: { x: 840, y: 344, tier: 'minor', labelDx: 12, labelDy: 4 },
+      Budapest: { x: 935, y: 384, tier: 'minor', labelDx: -72, labelDy: -8 },
+    };
+
+    function renderCartographicBaseToCanvas(canvas) {
+      if (!canvas) return;
+      try {
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width;
+        const h = canvas.height;
+
+        ctx.fillStyle = '#c4dced';
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = 'rgba(87, 83, 78, 0.12)';
+        ctx.lineWidth = 1;
+        for (let gx = 128; gx < w; gx += 128) {
+          ctx.beginPath();
+          ctx.moveTo(gx, 0);
+          ctx.lineTo(gx, h);
+          ctx.stroke();
+        }
+        for (let gy = 128; gy < h; gy += 128) {
+          ctx.beginPath();
+          ctx.moveTo(0, gy);
+          ctx.lineTo(w, gy);
+          ctx.stroke();
+        }
+
+        const drawLandPolygon = (pts, fill = '#f1efe8', stroke = '#b8b3a8') => {
+          ctx.beginPath();
+          pts.forEach(([px, py], idx) => {
+            if (idx === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          });
+          ctx.closePath();
+          ctx.fillStyle = fill;
+          ctx.fill();
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+        };
+
+        drawLandPolygon([[115, 25], [215, 18], [248, 125], [218, 205], [105, 195], [128, 110]], '#ece9e1');
+        drawLandPolygon([[20, 560], [245, 575], [345, 620], [315, 715], [195, 768], [20, 768]], '#efece4');
+        drawLandPolygon([[245, 575], [145, 410], [125, 305], [275, 255], [365, 215], [448, 295], [440, 415], [410, 530], [345, 620]], '#f3f1eb');
+        drawLandPolygon([[365, 215], [412, 125], [485, 120], [478, 225], [448, 295]], '#efece4');
+        drawLandPolygon([[485, 120], [625, 88], [765, 92], [755, 285], [685, 365], [545, 355], [478, 225]], '#f3f1eb');
+        drawLandPolygon([[440, 415], [478, 355], [685, 365], [885, 330], [895, 395], [635, 415], [452, 442]], '#efece4');
+        drawLandPolygon([[765, 92], [1010, 85], [1024, 425], [895, 395], [885, 330], [755, 285]], '#ece9e1');
+        drawLandPolygon([[452, 442], [585, 415], [675, 435], [668, 505], [755, 615], [820, 695], [775, 768], [695, 755], [625, 625], [515, 515]], '#f3f1eb');
+        drawLandPolygon([[895, 395], [1024, 425], [1024, 730], [880, 580], [820, 465]], '#ece9e1');
+
+        ctx.strokeStyle = 'rgba(194, 65, 12, 0.24)';
+        ctx.lineWidth = 2;
+        const roadPairs = [
+          ['Paris', 'Barcelona'], ['Paris', 'Rome'], ['Paris', 'Venice'],
+          ['Paris', 'Berlin'], ['Paris', 'Brussels'], ['Paris', 'Amsterdam'],
+          ['Barcelona', 'Rome'], ['Milan', 'Venice'], ['Florence', 'Rome'],
+          ['Vienna', 'Budapest'], ['Berlin', 'Vienna']
+        ];
+        roadPairs.forEach(([a, b]) => {
+          const ca = cityCoordinates[a];
+          const cb = cityCoordinates[b];
+          if (!ca || !cb) return;
+          ctx.beginPath();
+          ctx.moveTo(ca.x, ca.y);
+          ctx.lineTo(cb.x, cb.y);
+          ctx.stroke();
+        });
+
+        ctx.fillStyle = '#78716c';
+        ctx.font = '700 18px "Plus Jakarta Sans", "DM Sans", sans-serif';
+        ctx.fillText('FRANCE', 245, 435);
+        ctx.fillText('SPAIN', 95, 695);
+        ctx.fillText('GERMANY', 565, 235);
+        ctx.fillText('ITALY', 610, 605);
+        ctx.font = '600 13px "Plus Jakarta Sans", "DM Sans", sans-serif';
+        ctx.fillText('BELGIUM', 382, 205);
+        ctx.fillText('NETHERLANDS', 392, 118);
+        ctx.fillText('AUSTRIA', 745, 378);
+        ctx.fillText('HUNGARY', 895, 432);
+
+        const drawHeatBlob = (x, y, radius, intensity) => {
+          const grad = ctx.createRadialGradient(x, y, radius * 0.05, x, y, radius);
+          grad.addColorStop(0, `rgba(220, 38, 38, ${0.88 * intensity})`);
+          grad.addColorStop(0.35, `rgba(249, 115, 22, ${0.72 * intensity})`);
+          grad.addColorStop(0.65, `rgba(250, 204, 21, ${0.52 * intensity})`);
+          grad.addColorStop(0.86, `rgba(34, 197, 94, ${0.28 * intensity})`);
+          grad.addColorStop(1, 'rgba(59, 130, 246, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(x, y, radius, 0, Math.PI * 2);
+          ctx.fill();
+        };
+
+        drawHeatBlob(cityCoordinates.Paris.x, cityCoordinates.Paris.y, 92, 1.0);
+        drawHeatBlob(cityCoordinates.Barcelona.x, cityCoordinates.Barcelona.y, 76, 0.88);
+        drawHeatBlob(cityCoordinates.Rome.x, cityCoordinates.Rome.y, 68, 0.75);
+        drawHeatBlob(cityCoordinates.Amsterdam.x, cityCoordinates.Amsterdam.y, 56, 0.65);
+        drawHeatBlob(cityCoordinates.Berlin.x, cityCoordinates.Berlin.y, 54, 0.62);
+        drawHeatBlob(cityCoordinates.Venice.x, cityCoordinates.Venice.y, 46, 0.55);
+        drawHeatBlob(cityCoordinates.Milan.x, cityCoordinates.Milan.y, 42, 0.48);
+        drawHeatBlob(cityCoordinates.Florence.x, cityCoordinates.Florence.y, 38, 0.45);
+        drawHeatBlob(cityCoordinates.Brussels.x, cityCoordinates.Brussels.y, 38, 0.45);
+        drawHeatBlob(cityCoordinates.Vienna.x, cityCoordinates.Vienna.y, 38, 0.42);
+        drawHeatBlob(cityCoordinates.Budapest.x, cityCoordinates.Budapest.y, 38, 0.42);
+      } catch (err) {
+        console.error('Error rendering EU cartographic canvas:', err);
+      }
+    }
+
+    window.renderCartographicBaseToCanvas = renderCartographicBaseToCanvas;
+
+    function renderParisHeatmapToCanvas(canvas) {
+      if (!canvas) return;
+      try {
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width;
+        const h = canvas.height;
+
+        ctx.fillStyle = '#ece9e1';
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.fillStyle = 'rgba(134, 204, 145, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(215, 255, 42, 68, -0.15, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.ellipse(635, 365, 65, 42, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(147, 197, 253, 0.75)';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(0, 415);
+        ctx.bezierCurveTo(185, 345, 285, 235, 435, 255);
+        ctx.bezierCurveTo(565, 275, 655, 385, 800, 465);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(234, 88, 12, 0.42)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(425, 285, 195, 130, -0.1, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(217, 155, 67, 0.35)';
+        ctx.lineWidth = 2;
+        const roads = [
+          [0, 120, 800, 420],
+          [160, 0, 620, 600],
+          [480, 0, 320, 600],
+          [0, 320, 800, 210],
+        ];
+        roads.forEach(([x1, y1, x2, y2]) => {
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        });
+
+        const drawParisBlob = (cx, cy, rx, ry, intensity) => {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(rx, ry);
+          const grad = ctx.createRadialGradient(0, 0, 0.05, 0, 0, 1);
+          grad.addColorStop(0, `rgba(220, 38, 38, ${0.92 * intensity})`);
+          grad.addColorStop(0.32, `rgba(249, 115, 22, ${0.82 * intensity})`);
+          grad.addColorStop(0.58, `rgba(250, 204, 21, ${0.65 * intensity})`);
+          grad.addColorStop(0.78, `rgba(34, 197, 94, ${0.42 * intensity})`);
+          grad.addColorStop(0.92, `rgba(59, 130, 246, ${0.24 * intensity})`);
+          grad.addColorStop(1, 'rgba(59, 130, 246, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(0, 0, 1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        };
+
+        drawParisBlob(385, 245, 135, 92, 1.0);
+        drawParisBlob(455, 255, 95, 72, 0.85);
+        drawParisBlob(535, 132, 56, 44, 0.72);
+        drawParisBlob(475, 375, 68, 52, 0.78);
+        drawParisBlob(245, 215, 78, 55, 0.52);
+        drawParisBlob(175, 515, 95, 58, 0.55);
+
+        ctx.fillStyle = '#44403c';
+        ctx.font = '600 18px "Plus Jakarta Sans", "DM Sans", sans-serif';
+        ctx.fillText('Saint-Denis', 425, 42);
+        ctx.fillText('Aubervilliers', 505, 102);
+        ctx.fillText('Boulogne-Billancourt', 85, 355);
+        ctx.fillText('Montreuil', 610, 268);
+
+        ctx.fillStyle = '#57534e';
+        ctx.font = '500 13px "DM Sans", sans-serif';
+        ctx.fillText('Paris', 415, 282);
+        ctx.fillText('Courbevoie', 195, 162);
+        ctx.fillText('Neuilly-sur-Seine', 215, 192);
+        ctx.fillText('Ivry-sur-Seine', 505, 435);
+        ctx.fillText('Le Plessis-Robinson', 155, 528);
+        ctx.fillText('Créteil', 685, 515);
+      } catch (err) {
+        console.error('Error rendering Paris heatmap canvas:', err);
+      }
+    }
+
+    window.renderParisHeatmapToCanvas = renderParisHeatmapToCanvas;
+
+    function renderGalleryHeatmapCanvas(key, canvas) {
+      if (!canvas) return;
+      if (key === 'paris') {
+        renderParisHeatmapToCanvas(canvas);
+        return;
+      }
+
+      try {
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width;
+        const h = canvas.height;
+
+        ctx.fillStyle = '#ece9e1';
+        ctx.fillRect(0, 0, w, h);
+
+        const drawBlob = (cx, cy, rx, ry, intensity) => {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(rx, ry);
+          const grad = ctx.createRadialGradient(0, 0, 0.05, 0, 0, 1);
+          grad.addColorStop(0, `rgba(234, 88, 12, ${0.9 * intensity})`);
+          grad.addColorStop(0.35, `rgba(249, 115, 22, ${0.76 * intensity})`);
+          grad.addColorStop(0.65, `rgba(250, 204, 21, ${0.58 * intensity})`);
+          grad.addColorStop(0.85, `rgba(34, 197, 94, ${0.34 * intensity})`);
+          grad.addColorStop(1, 'rgba(59, 130, 246, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(0, 0, 1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        };
+
+        if (key === 'milan') {
+          drawBlob(w * 0.52, h * 0.54, w * 0.22, h * 0.18, 0.92);
+          drawBlob(w * 0.44, h * 0.42, w * 0.14, h * 0.12, 0.65);
+        } else if (key === 'germany') {
+          drawBlob(w * 0.56, h * 0.36, w * 0.16, h * 0.14, 0.88);
+          drawBlob(w * 0.48, h * 0.72, w * 0.17, h * 0.14, 0.68);
+          drawBlob(w * 0.34, h * 0.24, w * 0.14, h * 0.12, 0.45);
+        }
+      } catch (err) {
+        console.error('Error rendering gallery heatmap canvas:', err);
+      }
+    }
+
+    window.renderGalleryHeatmapCanvas = renderGalleryHeatmapCanvas;
+
+    function scrollHeatmapGallery(direction) {
+      const scroller = document.getElementById('heatmapGalleryScroller');
+      if (!scroller) return;
+      scroller.scrollBy({ left: direction * 340, behavior: 'smooth' });
+    }
+
+    let sortState = { key: 'visitors', asc: false };
+    let selectedCity = null;
+    let selectedPathIndex = 1;
+
+    function renderMetricsTable() {
+      const tbody = document.getElementById('metricsTableBody');
+      if (!tbody) return;
+
+      const sorted = [...cityMetricsData].sort((a, b) => {
+        const valA = a[sortState.key];
+        const valB = b[sortState.key];
+        if (typeof valA === 'string') {
+          return sortState.asc ? valA.localeCompare(valB) : valB.localeCompare(valA);
+        }
+        return sortState.asc ? valA - valB : valB - valA;
+      });
+
+      tbody.innerHTML = sorted
+        .map((row, index) => {
+          const isSelected = selectedCity === row.city;
+          const showPulseHint = !selectedCity && index === 0;
+          return `
+            <tr
+              onclick="selectCityFilter('${row.city}', true)"
+              title="Click to highlight ${row.city} on the EU map below"
+              class="group cursor-pointer transition-colors ${
+                isSelected ? 'bg-accent-50 text-accent-900 font-semibold' : 'bg-white hover:bg-accent-50/60 text-stone-800'
+              }"
+            >
+              <td class="sticky left-0 z-10 py-2.5 px-3 font-sans font-semibold text-stone-900 whitespace-nowrap transition-colors shadow-[2px_0_5px_-2px_rgba(32,33,36,0.06)] lg:shadow-none ${
+                isSelected ? 'bg-accent-50' : 'bg-white group-hover:bg-accent-50'
+              }">
+                <span class="hover-flash-pulse inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border transition-all ${
+                  isSelected
+                    ? 'bg-accent-600 text-white border-accent-600 shadow-xs'
+                    : 'bg-stone-50 text-stone-900 border-stone-200/90 group-hover:bg-accent-600 group-hover:text-white group-hover:border-accent-600'
+                }">
+                  <span class="relative flex h-2 w-2 shrink-0">
+                    ${
+                      showPulseHint
+                        ? '<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent-500 opacity-75"></span>'
+                        : ''
+                    }
+                    <span class="relative inline-flex rounded-full h-2 w-2 ${
+                      isSelected ? 'bg-white' : 'bg-accent-500 group-hover:bg-white'
+                    }"></span>
+                  </span>
+                  <span>${row.city}</span>
+                  <svg aria-hidden="true" class="w-3.5 h-3.5 -ml-0.5 -mt-1 opacity-75 group-hover:opacity-100 group-hover:scale-110 transition-all shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5" />
+                  </svg>
+                </span>
+              </td>
+              <td class="py-2.5 px-2.5 text-right whitespace-nowrap">${row.visitors.toLocaleString()}</td>
+              <td class="py-2.5 px-2.5 text-right text-stone-600 whitespace-nowrap">${row.onlyVisit.toLocaleString()}</td>
+              <td class="py-2.5 px-2.5 text-right whitespace-nowrap">${row.percOnlyVisit.toFixed(2)}%</td>
+              <td class="py-2.5 px-2.5 text-right text-stone-600 whitespace-nowrap">${row.firstStop.toLocaleString()}</td>
+              <td class="py-2.5 px-3 text-right font-semibold text-accent-700 whitespace-nowrap">${row.percFirstStop.toFixed(2)}%</td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    function sortMetricsTable(key) {
+      if (sortState.key === key) {
+        sortState.asc = !sortState.asc;
+      } else {
+        sortState.key = key;
+        sortState.asc = key === 'city';
+      }
+
+      ['city', 'visitors', 'onlyVisit', 'percOnlyVisit', 'firstStop', 'percFirstStop'].forEach((col) => {
+        const el = document.getElementById(`sort-${col}`);
+        if (!el) return;
+        if (col === key) {
+          el.textContent = sortState.asc ? '↑' : '↓';
+          el.className = 'text-accent-600';
+        } else {
+          el.textContent = '↕';
+          el.className = 'text-stone-400';
+        }
+      });
+
+      renderMetricsTable();
+    }
+
+    function selectCityFilter(city, scrollToMap = false) {
+      selectedCity = selectedCity === city ? null : city;
+      const resetBtn = document.getElementById('resetCityFilterBtn');
+      if (resetBtn) {
+        if (selectedCity) {
+          resetBtn.classList.remove('hidden');
+          const matchingIdx = topTravelPaths.findIndex((p) => p.stops.includes(selectedCity));
+          if (matchingIdx !== -1) {
+            selectedPathIndex = matchingIdx;
+            const activePath = topTravelPaths[selectedPathIndex];
+            const labelEl = document.getElementById('activePathLabel');
+            const noteEl = document.getElementById('corridorTypeNote');
+            if (labelEl) labelEl.textContent = activePath.stops.join(' → ');
+            if (noteEl) noteEl.textContent = activePath.type;
+          }
+          if (scrollToMap) {
+            const mapCard = document.getElementById('euMapCard');
+            if (mapCard) {
+              mapCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+          }
+        } else {
+          resetBtn.classList.add('hidden');
+        }
+      }
+      renderMetricsTable();
+      renderPathsList();
+      renderEuCorridorMap();
+    }
+
+    function renderPathsList() {
+      const container = document.getElementById('pathsListContainer');
+      if (!container) return;
+
+      container.innerHTML = topTravelPaths
+        .map((pathObj, idx) => {
+          const isSelected = idx === selectedPathIndex;
+          const matchesCityFilter = selectedCity ? pathObj.stops.includes(selectedCity) : true;
+          const label = pathObj.stops.join(' → ');
+
+          return `
+            <button
+              type="button"
+              onclick="selectPath(${idx})"
+              class="w-full text-left px-4 py-3 text-xs sm:text-[13px] font-medium transition-all flex items-center justify-between gap-2 ${
+                isSelected
+                  ? 'bg-accent-100/90 text-accent-900 font-semibold border-l-4 border-accent-600'
+                  : matchesCityFilter
+                  ? 'bg-white hover:bg-stone-50 text-stone-700'
+                  : 'bg-stone-50/50 text-stone-400 hover:text-stone-600'
+              }"
+            >
+              <span class="truncate">${label}</span>
+              <span class="font-mono text-[10px] ${
+                isSelected ? 'text-accent-700' : 'text-stone-400'
+              }">#${idx + 1}</span>
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    function selectPath(idx) {
+      selectedPathIndex = idx;
+      const activePath = topTravelPaths[idx];
+      const labelEl = document.getElementById('activePathLabel');
+      const noteEl = document.getElementById('corridorTypeNote');
+      if (labelEl) labelEl.textContent = activePath.stops.join(' → ');
+      if (noteEl) noteEl.textContent = activePath.type;
+      renderPathsList();
+      renderEuCorridorMap();
+    }
+
+    function buildCurvedArc(p1, p2, offsetSign = 1) {
+      const mx = (p1.x + p2.x) / 2;
+      const my = (p1.y + p2.y) / 2;
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const curveOffset = Math.min(72, dist * 0.24) * offsetSign;
+      const cx = mx - (dy / dist) * curveOffset;
+      const cy = my + (dx / dist) * curveOffset;
+      return `M ${p1.x},${p1.y} Q ${cx.toFixed(1)},${cy.toFixed(1)} ${p2.x},${p2.y}`;
+    }
+
+    function renderEuCorridorMap() {
+      const routeLayer = document.getElementById('activeRouteLayer');
+      const nodesLayer = document.getElementById('cityNodesLayer');
+      if (!routeLayer || !nodesLayer) return;
+
+      const activePath = topTravelPaths[selectedPathIndex];
+      if (!activePath) return;
+      const stops = activePath.stops;
+
+      let arcsMarkup = '';
+      for (let i = 0; i < stops.length - 1; i++) {
+        const fromCity = cityCoordinates[stops[i]];
+        const toCity = cityCoordinates[stops[i + 1]];
+        if (!fromCity || !toCity) continue;
+
+        const offsetSign = i === 0 ? -1 : 1;
+        const d = buildCurvedArc(fromCity, toCity, offsetSign);
+        const strokeColor = i === 0 ? '#ea580c' : '#202124';
+
+        arcsMarkup += `
+          <path
+            d="${d}"
+            fill="none"
+            stroke="#ffffff"
+            stroke-width="9"
+            stroke-opacity="0.72"
+            stroke-linecap="round"
+          />
+          <path
+            d="${d}"
+            fill="none"
+            stroke="${strokeColor}"
+            stroke-width="5"
+            stroke-linecap="round"
+            class="animate-route-flow"
+            marker-end="url(#routeArrow)"
+          />
+        `;
+      }
+      routeLayer.innerHTML = arcsMarkup;
+
+      const activeStopsSet = new Set(stops);
+      nodesLayer.innerHTML = Object.entries(cityCoordinates)
+        .map(([name, coords]) => {
+          const isActive = activeStopsSet.has(name);
+          const isEntry = stops[0] === name;
+          const radius = coords.tier === 'major' ? 11 : coords.tier === 'medium' ? 9.5 : 8;
+
+          return `
+            <g
+              class="cursor-pointer"
+              onclick="selectCityFilter('${name}')"
+              role="button"
+              aria-label="Highlight ${name}"
+            >
+              ${
+                isActive
+                  ? `<circle cx="${coords.x}" cy="${coords.y}" r="${radius + 10}" fill="none" stroke="#ea580c" stroke-width="3" class="pulse-hotspot" />`
+                  : ''
+              }
+              <circle
+                cx="${coords.x}"
+                cy="${coords.y}"
+                r="${radius}"
+                fill="${isEntry ? '#ea580c' : isActive ? '#202124' : '#57534e'}"
+                stroke="#ffffff"
+                stroke-width="3"
+              />
+              <rect
+                x="${coords.x + coords.labelDx - 6}"
+                y="${coords.y + coords.labelDy - 17}"
+                width="${name.length * 11 + 14}"
+                height="24"
+                rx="5"
+                fill="${isActive ? '#202124' : '#ffffff'}"
+                fill-opacity="${isActive ? '0.92' : '0.84'}"
+              />
+              <text
+                x="${coords.x + coords.labelDx}"
+                y="${coords.y + coords.labelDy + 1}"
+                font-family="Plus Jakarta Sans, DM Sans, sans-serif"
+                font-size="17"
+                font-weight="${isActive ? '700' : '600'}"
+                fill="${isActive ? '#ffffff' : '#292524'}"
+              >
+                ${name}
+              </text>
+            </g>
+          `;
+        })
+        .join('');
+    }
+
+    window.renderEuCorridorMap = renderEuCorridorMap;
+
+    function setExplorerView(mode) {
+      const beforePanel = document.getElementById('beforePanel');
+      const afterPanel = document.getElementById('afterPanel');
+      const btnBoth = document.getElementById('btnCompareBoth');
+      const btnBefore = document.getElementById('btnFocusBefore');
+      const btnAfter = document.getElementById('btnFocusAfter');
+
+      const activeClasses = ['bg-accent-600', 'text-white', 'border-accent-600', 'font-semibold', 'shadow-xs'];
+      const inactiveClasses = ['bg-white', 'text-stone-700', 'border-stone-300', 'font-medium', 'hover:border-accent-400', 'hover:bg-accent-50/50'];
+
+      [btnBoth, btnBefore, btnAfter].forEach((btn) => {
+        if (!btn) return;
+        btn.classList.remove(...activeClasses, ...inactiveClasses);
+        btn.classList.add(...inactiveClasses);
+      });
+
+      if (mode === 'both') {
+        btnBoth?.classList.remove(...inactiveClasses);
+        btnBoth?.classList.add(...activeClasses);
+        beforePanel?.classList.remove('hidden', 'lg:col-span-12', 'max-w-2xl', 'mx-auto', 'w-full');
+        beforePanel?.classList.add('lg:col-span-4');
+        afterPanel?.classList.remove('hidden', 'lg:col-span-12');
+        afterPanel?.classList.add('lg:col-span-8');
+      } else if (mode === 'before') {
+        btnBefore?.classList.remove(...inactiveClasses);
+        btnBefore?.classList.add(...activeClasses);
+        beforePanel?.classList.remove('hidden', 'lg:col-span-4');
+        beforePanel?.classList.add('lg:col-span-12', 'max-w-2xl', 'mx-auto', 'w-full');
+        afterPanel?.classList.add('hidden');
+      } else if (mode === 'after') {
+        btnAfter?.classList.remove(...inactiveClasses);
+        btnAfter?.classList.add(...activeClasses);
+        beforePanel?.classList.add('hidden');
+        afterPanel?.classList.remove('hidden', 'lg:col-span-8');
+        afterPanel?.classList.add('lg:col-span-12');
+      }
+
+      if (typeof window.renderEuCorridorMap === 'function') {
+        window.renderEuCorridorMap();
+      }
+    }
+
+    window.setExplorerView = setExplorerView;
+
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        const fallbackCanvas = document.getElementById('euFallbackCanvas');
+        if (fallbackCanvas) {
+          renderCartographicBaseToCanvas(fallbackCanvas);
+        }
+        if (window.__euBaseFailed) {
+          handleEuBaseImageError();
+        } else if (window.__euBaseLoaded) {
+          handleEuBaseImageLoaded();
+        }
+
+        const parisCanvas = document.getElementById('parisFallbackCanvas');
+        if (parisCanvas) {
+          renderParisHeatmapToCanvas(parisCanvas);
+        }
+        if (window.__parisBeforeFailed) {
+          handleParisBeforeImageError();
+        }
+
+        ['milan', 'paris', 'germany'].forEach((key) => {
+          const gCanvas = document.getElementById('galleryCanvas-' + key);
+          const gImg = document.getElementById('galleryImg-' + key);
+          if (gCanvas) {
+            renderGalleryHeatmapCanvas(key, gCanvas);
+          }
+          if (gImg && gImg.complete && gImg.naturalWidth === 0) {
+            handleGalleryHeatmapError(key);
+          }
+        });
+
+        renderMetricsTable();
+        renderPathsList();
+        renderEuCorridorMap();
+      } catch (err) {
+        console.error('Initialization error:', err);
+      }
+    });
+  </script>
+</body>
+</html>
