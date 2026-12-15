@@ -961,7 +961,7 @@
   <script>
     /**
      * Trusted agency and client brand logos rendered in a seamless marquee.
-     * `featured: true` marks the 6 core brands shown initially if reduced-motion disables animation.
+     * `featured: true` marks the core brands shown initially if reduced-motion disables animation.
      */
     const TRUSTED_BRAND_LOGOS = [
       {
@@ -1080,14 +1080,14 @@
         label: 'Pernod Ricard',
         src: './brand_logo/pernod-ricard.svg',
         fallback: 'https://commons.wikimedia.org/wiki/File:Pernod_Ricard_logo_2019.svg',
-        sizeClass: 'h-7 max-w-[116px]'
+        sizeClass: 'h-7 max-w-[116px]',
+        featured: true
       },
       {
         label: 'Martell',
         src: './brand_logo/martell.png',
         fallback: 'https://en.wikipedia.org/wiki/Martell_%28cognac%29#/media/File:Martell_(cognac)_logo.svg',
-        sizeClass: 'h-7 max-w-[116px]',
-        featured: true
+        sizeClass: 'h-7 max-w-[116px]'
       },
       {
         label: 'Estee Lauder',
